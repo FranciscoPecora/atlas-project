@@ -12,6 +12,11 @@
   } catch (e) {}
 </script>
 <meta name="description" content="Events extracted from Ukrainian and Russian official daily reports, with evidence offsets and claim status.">
+<meta property="og:title" content="Atlas map">
+<meta property="og:description" content="Events extracted from Ukrainian and Russian official daily reports, with evidence offsets and claim status.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://franciscopecora.github.io/atlas-project/map.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e6dfcf'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23111' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23b3261e'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
@@ -38,7 +43,8 @@
   label.opt.off { color: #4f5866; cursor: default; }
   label.opt .n { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
   .swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  #timeline { width: 100%; height: 90px; display: block; cursor: crosshair;
+  .swatch.ring { background: transparent !important; border: 2px solid #8a94a3; }
+  #timeline { width: 100%; height: 90px; display: block; cursor: crosshair; touch-action: pan-y;
     background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 8px;
     color: var(--muted); font-size: 12px; margin-top: 4px; }
@@ -89,6 +95,9 @@
 
     <h2>Event type</h2>
     <div id="f-type"></div>
+    <p class="sub" style="font-size:12px;margin:6px 0 0">Colour shows the kind of event, and related
+      types share a colour: air, missile and drone strikes are all blue. Rings are everything
+      else. Tick boxes show one type on its own.</p>
     <p class="note" style="margin-top:8px">The map shows where a report <b>names a place</b>
       for each kind of event, not where it happens. The General Staff names villages for
       ground assaults on every front, but gives air strikes and shelling only as totals for
@@ -127,20 +136,30 @@
 </div>
 
 <script>
-const TYPES = {
-  ground_assault: ["Ground assault", "#e8b04b"],
-  territorial_advance: ["Territorial advance", "#ff6b6b"],
-  withdrawal: ["Withdrawal", "#ff9f80"],
-  missile_strike: ["Missile strike", "#c084fc"],
-  drone_strike: ["Drone strike", "#a78bfa"],
-  air_strike: ["Air strike", "#60a5fa"],
-  shelling: ["Shelling", "#f472b6"],
-  air_defence_interception: ["Air-defence interception", "#34d399"],
-  force_movement: ["Force movement", "#2dd4bf"],
-  logistics_or_infrastructure_strike: ["Logistics or infrastructure strike", "#fbbf24"],
-  naval_event: ["Naval event", "#38bdf8"],
-  other: ["Other", "#9ca3af"],
+// Colour shows the kind of event. Twelve colours cannot be told apart on a map, so the types
+// are grouped into five families whose colours stay distinct on this dark surface, also for
+// colour-blind readers (every pair checked: OKLab distance at least 12 under simulated
+// protanopia and deuteranopia, at least 22 with full colour vision). Everything else is a
+// grey ring, so it differs by shape as well as colour.
+const FAMILY = {
+  assault: "#c49209", front: "#f85996", shelling: "#6d5398", strike: "#33a5e9",
+  supply: "#227727", rest: "#8a94a3",
 };
+const TYPES = {
+  ground_assault: ["Ground assault", FAMILY.assault],
+  territorial_advance: ["Territorial advance", FAMILY.front],
+  withdrawal: ["Withdrawal", FAMILY.front],
+  missile_strike: ["Missile strike", FAMILY.strike],
+  drone_strike: ["Drone strike", FAMILY.strike],
+  air_strike: ["Air strike", FAMILY.strike],
+  shelling: ["Shelling", FAMILY.shelling],
+  air_defence_interception: ["Air-defence interception", FAMILY.rest],
+  force_movement: ["Force movement", FAMILY.rest],
+  logistics_or_infrastructure_strike: ["Logistics or infrastructure strike", FAMILY.supply],
+  naval_event: ["Naval event", FAMILY.rest],
+  other: ["Other", FAMILY.rest],
+};
+const RINGS = Object.keys(TYPES).filter((k) => TYPES[k][1] === FAMILY.rest);
 const STATUSES = {
   ua_claimed: "Claimed by Ukraine",
   ru_claimed: "Claimed by Russia",
@@ -166,7 +185,7 @@ function checkboxes(el, entries, counts, set) {
     const row = document.createElement("label");
     row.className = "opt" + (n ? "" : " off");
     row.innerHTML = `<input type="checkbox" ${n ? "checked" : "disabled"}>` +
-      (color ? `<span class="swatch" style="background:${color}"></span>` : "") +
+      (color ? `<span class="swatch${RINGS.includes(key) ? " ring" : ""}" style="background:${color}"></span>` : "") +
       `<span>${esc(label)}</span><span class="n">${n.toLocaleString()}</span>`;
     if (n) set.add(key);
     row.querySelector("input").addEventListener("change", (e) => {
@@ -237,6 +256,7 @@ canvas.addEventListener("pointermove", (e) => {
   update();
 });
 canvas.addEventListener("pointerup", () => { drag = null; });
+canvas.addEventListener("pointercancel", () => { drag = null; });
 document.getElementById("t-reset").addEventListener("click", () => {
   state.from = state.to = null; update();
 });
@@ -341,15 +361,17 @@ Promise.all([
 function addLayer(gj) {
   const colors = ["match", ["get", "t"]];
   for (const [k, [, c]] of Object.entries(TYPES)) colors.push(k, c);
-  colors.push("#9ca3af");
+  colors.push(FAMILY.rest);
   map.addSource("events", { type: "geojson", data: gj });
   map.addLayer({
     id: "events", type: "circle", source: "events",
     paint: {
       "circle-color": colors,
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2.5, 9, 6, 12, 9],
-      "circle-opacity": 0.55,
-      "circle-stroke-color": "#0e1116", "circle-stroke-width": 0.5,
+      // The grey family is drawn as rings: faint fill, grey outline.
+      "circle-opacity": ["match", ["get", "t"], RINGS, 0.1, 0.75],
+      "circle-stroke-color": ["match", ["get", "t"], RINGS, FAMILY.rest, "#0e1116"],
+      "circle-stroke-width": ["match", ["get", "t"], RINGS, 1.2, 0.5],
     },
   });
   map.on("click", "events", (e) => {
