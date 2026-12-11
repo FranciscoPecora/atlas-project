@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atlas</title>
 <meta name="description" content="Atlas turns Ukrainian and Russian official daily war reports into a ledger of claims, each tied to its evidence by character offsets.">
+<meta property="og:title" content="Atlas · a ledger of battlefield claims">
+<meta property="og:description" content="Atlas turns Ukrainian and Russian official daily war reports into a ledger of claims, each tied to its evidence by character offsets.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://franciscopecora.github.io/atlas-project/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e6dfcf'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23111' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23b3261e'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&display=swap">
@@ -30,7 +35,8 @@
     background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.012) 2px 4px); }
 
   .cursor { position: fixed; width: 8px; height: 8px; background: var(--red); border-radius: 50%;
-    pointer-events: none; z-index: 50; transform: translate(-50%, -50%); }
+    pointer-events: none; z-index: 50; transform: translate(-50%, -50%); opacity: 0; transition: opacity .2s; }
+  .cursor.on { opacity: 1; }
   .cursor-ring { position: fixed; width: 30px; height: 30px; border: 2px solid rgba(17,17,17,.5);
     border-radius: 50%; pointer-events: none; z-index: 49; transform: translate(-50%, -50%);
     transition: width .2s, height .2s, border-color .2s; }
@@ -46,7 +52,7 @@
   .label { position: fixed; left: 50%; transform: translateX(-50%); z-index: 20;
     font-size: 10px; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
   .classify { top: 24px; color: var(--muted); border: 2px solid var(--faint); padding: 4px 14px; }
-  .timestamp { bottom: 24px; color: rgba(17,17,17,.6); letter-spacing: .1em; }
+  .timestamp { bottom: 24px; color: rgba(17,17,17,.68); letter-spacing: .1em; }
 
   .stage { position: relative; z-index: 10; height: 100%; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 44px; padding: 0 16px; text-align: center;
@@ -57,11 +63,11 @@
 
   .anim .wordmark { animation: wordIn .9s .5s cubic-bezier(.16,1,.3,1) both; }
   .wordmark h1 { font-family: "Times New Roman", Times, serif; font-weight: 700;
-    font-size: clamp(72px, 17vw, 200px); line-height: .9; letter-spacing: .06em; color: var(--ink);
+    font-size: clamp(56px, min(17vw, 30vh), 200px); line-height: .9; letter-spacing: .06em; color: var(--ink);
     padding-left: .06em; }
   .wordmark p { font-size: 12px; letter-spacing: .22em; text-transform: uppercase;
     color: var(--muted); margin-top: 18px; }
-  .wordmark p.by { font-size: 10px; letter-spacing: .18em; margin-top: 10px; color: rgba(17,17,17,.6); }
+  .wordmark p.by { font-size: 10px; letter-spacing: .18em; margin-top: 10px; color: rgba(17,17,17,.68); }
   .wordmark p .r { color: var(--red); }
   @keyframes wordIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
@@ -89,6 +95,14 @@
     .bracket { display: none; }
     .stage { gap: 32px; }
     .figures { gap: 18px; }
+  }
+  /* Short screens (a phone held sideways, a low window): the title scales with the height
+     above, and the corner labels step aside so nothing overlaps. */
+  @media (max-height: 560px) {
+    .stage { gap: 20px; }
+    .label, .bracket { display: none; }
+    .wordmark p { margin-top: 10px; }
+    .wordmark p.by { margin-top: 6px; }
   }
 </style>
 </head>
@@ -146,7 +160,9 @@
   addEventListener("pointermove", e => {
     tx = e.clientX; ty = e.clientY; lastMove = performance.now();
     cursor.style.left = tx + "px"; cursor.style.top = ty + "px";
+    cursor.classList.add("on");
   });
+  document.documentElement.addEventListener("pointerleave", () => cursor.classList.remove("on"));
   document.querySelectorAll("a").forEach(a => {
     a.addEventListener("pointerenter", () => ring.classList.add("hot"));
     a.addEventListener("pointerleave", () => ring.classList.remove("hot"));
