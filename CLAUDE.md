@@ -2,7 +2,8 @@
 
 Battlefield report extractor. Turns ISW and Ukrainian General Staff daily reports
 into a ledger of events with claim source, evidence offsets and confirmation status.
-The full specification is in PLAN.md. Metric definitions and targets are in SPEC.md.
+The full specification is in PLAN.md, kept locally and not in the repository. Metric
+definitions and targets are in SPEC.md.
 SPEC.md wins over PLAN.md if they disagree. Tell me when they do.
 
 ## Commands
